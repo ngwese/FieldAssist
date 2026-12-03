@@ -2,6 +2,17 @@
 
 <!-- git-cliff: end of header -->
 
+## [0.27.0] - 2026-12-03
+
+### Features
+
+- Use fat-scaled stroke bands as the app icon
+
+### Miscellaneous Tasks
+
+- Upgrade gpui-kit to 0.12.0
+
+
 ## [0.26.0] - 2026-11-20
 
 ### Features
