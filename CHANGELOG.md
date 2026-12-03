@@ -22,8 +22,7 @@
 
 ### Other
 
-- Upgrade gpui-kit to 0.10.0
-- Bump workspace Rust edition to 2024
+- Upgrade gpui-kit to 0.12.0
 
 
 ## [0.25.0] - 2026-10-18
