@@ -14,7 +14,7 @@ use gpui_kit::component::{
     dock::{BasePanel, Panel, PanelEvent},
     h_flex,
     menu::{DropdownMenu as _, PopupMenu, PopupMenuItem},
-    slider::{Slider, SliderEvent, SliderScale, SliderState},
+    slider::{Slider, SliderEvent, SliderState, ValueMapping},
     v_flex,
 };
 use gpui_kit::{
@@ -678,7 +678,7 @@ fn bind_sliders(
                     .step((*step).abs().max(0.0001))
                     .default_value(start);
                 if *logarithmic {
-                    state = state.scale(SliderScale::Logarithmic);
+                    state = state.mapping(ValueMapping::Logarithmic);
                 }
                 let entity = cx.new(|_| state);
                 let address_for_sub = address.clone();

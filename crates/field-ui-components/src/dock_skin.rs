@@ -69,7 +69,7 @@ pub fn tool_dock_min_size(titles: &[&str], window: &mut Window, cx: &mut App) ->
         let layout =
             window
                 .text_system()
-                .layout_line(title, font_size, std::slice::from_ref(&run), None);
+                .layout_line(*title, font_size, std::slice::from_ref(&run), None);
         width += layout.width + tab_pad_x;
     }
     width.max(px(1.))
