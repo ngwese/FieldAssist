@@ -1458,6 +1458,32 @@ impl Render for ExplorerPanel {
                                                                     );
                                                                 }
                                                                 menu.item(
+                                                                    PopupMenuItem::new("Rename...")
+                                                                        .action(Box::new(
+                                                                            RenameSelected,
+                                                                        ))
+                                                                        .on_click({
+                                                                            let explorer =
+                                                                                explorer.clone();
+                                                                            move |_, window, cx| {
+                                                                                explorer.update(
+                                                                                    cx,
+                                                                                    |this, cx| {
+                                                                                        this.selected =
+                                                                                            Some(id);
+                                                                                        this.begin_rename(
+                                                                                            RenameTarget::Document(
+                                                                                                id,
+                                                                                            ),
+                                                                                            window,
+                                                                                            cx,
+                                                                                        );
+                                                                                    },
+                                                                                );
+                                                                            }
+                                                                        }),
+                                                                )
+                                                                .item(
                                                                     PopupMenuItem::new("Close")
                                                                         .on_click({
                                                                             let explorer =
