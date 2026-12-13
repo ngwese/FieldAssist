@@ -33,7 +33,7 @@
 
 ### Other
 
-- Upgrade gpui-kit to 0.12.0
+- Upgrade gpui-kit to 0.13.0
 
 
 ## [0.25.0] - 2026-10-18

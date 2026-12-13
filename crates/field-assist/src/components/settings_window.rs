@@ -896,6 +896,10 @@ struct SettingsWindow(gpui_kit::AnyWindowHandle);
 
 impl Global for SettingsWindow {}
 
+struct SettingsWindowOpening;
+
+impl Global for SettingsWindowOpening {}
+
 fn window_is_open(cx: &App, handle: gpui_kit::AnyWindowHandle) -> bool {
     cx.windows().iter().any(|window| *window == handle)
 }
@@ -914,6 +918,10 @@ pub fn open_settings_window(cx: &mut App) {
         let _ = cx.remove_global::<SettingsWindow>();
     }
 
+    if cx.has_global::<SettingsWindowOpening>() {
+        return;
+    }
+
     use gpui_kit::{point, px};
 
     let (origin, size) = (
@@ -922,18 +930,27 @@ pub fn open_settings_window(cx: &mut App) {
     );
     let options = crate::components::window_chrome::themed_window_options("Settings", origin, size);
 
-    match gpui_kit::open_window(options, cx, |window, cx| {
+    cx.set_global(SettingsWindowOpening);
+    let opening = gpui_kit::open_window(options, cx, |window, cx| {
         let view = cx.new(SettingsView::new);
         window.focus(&view.focus_handle(cx), cx);
         view
-    }) {
-        Ok((handle, _)) => {
-            cx.set_global(SettingsWindow(handle));
-        }
-        Err(err) => {
-            eprintln!("failed to open Settings window: {err}");
-        }
-    }
+    });
+    cx.spawn(async move |cx| {
+        let result = opening.await;
+        cx.update(|cx| {
+            let _ = cx.remove_global::<SettingsWindowOpening>();
+            match result {
+                Ok((handle, _)) => {
+                    cx.set_global(SettingsWindow(handle));
+                }
+                Err(err) => {
+                    eprintln!("failed to open Settings window: {err}");
+                }
+            }
+        });
+    })
+    .detach();
 }
 
 /// Clear the Settings singleton when that window closes.
