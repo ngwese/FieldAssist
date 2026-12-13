@@ -302,13 +302,14 @@ documents that sit in a contiguous block under an open parent are shown nested
 (indent by attached depth). A child moved out of that block stays linked but
 is not indented; a link icon is the child cue (click selects the parent;
 Shift+click reattaches). Documents can be activated, opened as a pinned tab,
-closed, renamed in place (Shift+Return; in-memory title that dirties until
+closed, renamed in place (Shift+Enter; in-memory title that dirties until
 save), regrouped, or reordered (including drag within or between sections,
 with a horizontal insertion marker). Modified compositions are marked. Context
-menu: Reveal Parent when a parent is open; group headers offer Rename / Add
-Group / Delete Group. An anchored Info tool shows the selected composition’s
-path, the open parent’s name when linked, and a scrolling Media table (path,
-sample rate, channels, length, size) for media in that composition’s pool.
+menu on a composition: Reveal Parent when a parent is open, then Rename...,
+then Close; group headers offer Rename / Add Group / Delete Group. An
+anchored Info tool shows the selected composition’s path, the open parent’s
+name when linked, and a scrolling Media table (path, sample rate, channels,
+length, size) for media in that composition’s pool.
 
 ### Header and status
 
