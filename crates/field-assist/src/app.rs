@@ -113,10 +113,20 @@ struct EditorWindow(AnyWindowHandle);
 
 impl Global for EditorWindow {}
 
+/// Set while `open_window` for the editor is in flight so a second launch /
+/// reopen cannot start another editor before `EditorWindow` is published.
+struct MainWindowOpening;
+
+impl Global for MainWindowOpening {}
+
 #[derive(Clone, Copy)]
 struct AboutWindow(AnyWindowHandle);
 
 impl Global for AboutWindow {}
+
+struct AboutWindowOpening;
+
+impl Global for AboutWindowOpening {}
 
 enum MainWindowSeed {
     Empty,
@@ -6777,6 +6787,10 @@ fn open_about_window(cx: &mut App) {
         let _ = cx.remove_global::<AboutWindow>();
     }
 
+    if cx.has_global::<AboutWindowOpening>() {
+        return;
+    }
+
     let title = format!("About {}", crate::APP_NAME);
     let options = crate::components::window_chrome::themed_window_options(
         title,
@@ -6784,18 +6798,27 @@ fn open_about_window(cx: &mut App) {
         crate::components::window_chrome::window_size(480., 340.),
     );
 
-    match gpui_kit::open_window(options, cx, |window, cx| {
+    cx.set_global(AboutWindowOpening);
+    let opening = gpui_kit::open_window(options, cx, |window, cx| {
         let view = cx.new(AboutView::new);
         window.focus(&view.focus_handle(cx), cx);
         view
-    }) {
-        Ok((handle, _)) => {
-            cx.set_global(AboutWindow(handle));
-        }
-        Err(err) => {
-            eprintln!("failed to open About window: {err}");
-        }
-    }
+    });
+    cx.spawn(async move |cx| {
+        let result = opening.await;
+        cx.update(|cx| {
+            let _ = cx.remove_global::<AboutWindowOpening>();
+            match result {
+                Ok((handle, _)) => {
+                    cx.set_global(AboutWindow(handle));
+                }
+                Err(err) => {
+                    eprintln!("failed to open About window: {err}");
+                }
+            }
+        });
+    })
+    .detach();
 }
 
 fn prompt_open_at_app_level(cx: &mut App) {
@@ -6961,6 +6984,12 @@ fn open_main_window_seeded(cx: &mut App, paths: Vec<PathBuf>, seed: MainWindowSe
         return;
     }
 
+    // Paths stay in pending_opens; a second call during the async open must not
+    // start another editor before EditorWindow is published.
+    if cx.has_global::<MainWindowOpening>() {
+        return;
+    }
+
     let Some((output_spec, pending_opens)) = cx.try_global::<AppLaunchState>().map(|launch| {
         (
             launch.output_device_spec.clone(),
@@ -7045,7 +7074,8 @@ fn open_main_window_seeded(cx: &mut App, paths: Vec<PathBuf>, seed: MainWindowSe
         ..TitleBar::window_options()
     };
 
-    let handle = match gpui_kit::open_window(options, cx, move |window, cx| {
+    cx.set_global(MainWindowOpening);
+    let opening = gpui_kit::open_window(options, cx, move |window, cx| {
         let view = cx.new(|cx| {
             AppView::new(
                 shared_composition.clone(),
@@ -7112,22 +7142,28 @@ fn open_main_window_seeded(cx: &mut App, paths: Vec<PathBuf>, seed: MainWindowSe
         });
         window.focus(&view.focus_handle(cx), cx);
         view
-    }) {
-        Ok((handle, _)) => handle,
-        Err(err) => {
-            eprintln!("failed to open window: {err}");
-            return;
-        }
-    };
-
-    cx.set_global(EditorWindow(handle));
-    refresh_menus_for_editor_presence(cx);
-
-    // Stragglers that arrive after the window is up (Dock drop while running
-    // uses open_handler → flush).
-    cx.defer(|cx| {
-        flush_pending_opens_into_editor(cx);
     });
+    cx.spawn(async move |cx| {
+        let result = opening.await;
+        cx.update(|cx| {
+            let _ = cx.remove_global::<MainWindowOpening>();
+            match result {
+                Ok((handle, _)) => {
+                    cx.set_global(EditorWindow(handle));
+                    refresh_menus_for_editor_presence(cx);
+                    // Stragglers that arrive after the window is up (Dock drop
+                    // while running uses open_handler → flush).
+                    cx.defer(|cx| {
+                        flush_pending_opens_into_editor(cx);
+                    });
+                }
+                Err(err) => {
+                    eprintln!("failed to open window: {err}");
+                }
+            }
+        });
+    })
+    .detach();
 }
 
 fn update_open_view(

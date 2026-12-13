@@ -1133,6 +1133,10 @@ struct UserVariablesWindow {
 
 impl Global for UserVariablesWindow {}
 
+struct UserVariablesWindowOpening;
+
+impl Global for UserVariablesWindowOpening {}
+
 fn window_is_open(cx: &App, handle: gpui_kit::AnyWindowHandle) -> bool {
     cx.windows().iter().any(|window| *window == handle)
 }
@@ -1153,9 +1157,12 @@ pub fn open_user_variables_window(cx: &mut App) {
         let _ = cx.remove_global::<UserVariablesWindow>();
     }
 
+    if cx.has_global::<UserVariablesWindowOpening>() {
+        return;
+    }
+
     use gpui_kit::{point, px};
 
-    let view_for_window = cx.new(UserVariablesView::new);
     let (origin, size) = (
         point(px(180.), px(140.)),
         crate::components::window_chrome::window_size(720., 480.),
@@ -1163,17 +1170,27 @@ pub fn open_user_variables_window(cx: &mut App) {
     let options =
         crate::components::window_chrome::themed_window_options("User Variables", origin, size);
 
-    match gpui_kit::open_window(options, cx, move |window, cx| {
-        window.focus(&view_for_window.focus_handle(cx), cx);
-        view_for_window
-    }) {
-        Ok((handle, view)) => {
-            cx.set_global(UserVariablesWindow { handle, view });
-        }
-        Err(err) => {
-            eprintln!("failed to open User Variables window: {err}");
-        }
-    }
+    cx.set_global(UserVariablesWindowOpening);
+    let opening = gpui_kit::open_window(options, cx, |window, cx| {
+        let view = cx.new(UserVariablesView::new);
+        window.focus(&view.focus_handle(cx), cx);
+        view
+    });
+    cx.spawn(async move |cx| {
+        let result = opening.await;
+        cx.update(|cx| {
+            let _ = cx.remove_global::<UserVariablesWindowOpening>();
+            match result {
+                Ok((handle, view)) => {
+                    cx.set_global(UserVariablesWindow { handle, view });
+                }
+                Err(err) => {
+                    eprintln!("failed to open User Variables window: {err}");
+                }
+            }
+        });
+    })
+    .detach();
 }
 
 /// Persist edits and clear the singleton when the window closes.
