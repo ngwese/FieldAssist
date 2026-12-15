@@ -2,6 +2,18 @@
 
 <!-- git-cliff: end of header -->
 
+## [0.28.0] - 2026-12-15
+
+### Features
+
+- Add Rename... to explorer composition menu
+
+### Miscellaneous Tasks
+
+- Upgrade gpui-kit to 0.13.0
+- Upgrade gpui-kit to 1.0.0
+
+
 ## [0.27.0] - 2026-12-03
 
 ### Features
